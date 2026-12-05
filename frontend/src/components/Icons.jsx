@@ -117,6 +117,15 @@ export function Icon({ name, size = 18, className = '' }) {
           <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
         </svg>
       );
+    case 'expand':
+      return (
+        <svg {...commonProps}>
+          <polyline points="15 3 21 3 21 9" />
+          <polyline points="9 21 3 21 3 15" />
+          <line x1="21" y1="3" x2="14" y2="10" />
+          <line x1="3" y1="21" x2="10" y2="14" />
+        </svg>
+      );
     default:
       return (
         <svg {...commonProps}>

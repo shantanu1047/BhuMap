@@ -5,12 +5,11 @@ import { Sidebar } from './components/Sidebar';
 import { StatCard } from './components/StatCard';
 import { TopNav } from './components/TopNav';
 import {
-  DASHBOARD_STATS,
   DEMO_BANNER_INFO,
   DEMO_DOCUMENTS,
   NAVIGATION_ITEMS,
-  RECENT_LAND_RECORDS,
 } from './data/demoLandData';
+import { DASHBOARD_STATS, PARCEL_RECORDS } from './data/parcelDataset';
 import './App.css';
 
 function App() {
@@ -19,14 +18,15 @@ function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedParcelId, setSelectedParcelId] = useState(
-    RECENT_LAND_RECORDS[0].id,
+    PARCEL_RECORDS[0]?.id || null,
   );
+  const [selectionTick, setSelectionTick] = useState(0);
   const [showDemoNotice, setShowDemoNotice] = useState(true);
 
   const filteredRecords = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
-    return RECENT_LAND_RECORDS.filter((record) => {
+    return PARCEL_RECORDS.filter((record) => {
       const matchesStatus =
         statusFilter === 'All' || record.status === statusFilter;
 
@@ -57,6 +57,15 @@ function App() {
       null
     );
   }, [filteredRecords, selectedParcelId]);
+
+  const handleSelectParcel = (parcelOrId, focusMap = true) => {
+    const id = typeof parcelOrId === 'string' ? parcelOrId : parcelOrId?.id;
+    if (!id) return;
+    setSelectedParcelId(id);
+    if (focusMap) {
+      setSelectionTick((tick) => tick + 1);
+    }
+  };
 
   const currentNavItem =
     NAVIGATION_ITEMS.find((item) => item.id === activeView) ||
@@ -93,8 +102,8 @@ function App() {
                 </span>
               </div>
               <span className="demo-banner-count">
-                Showing {filteredRecords.length} of {RECENT_LAND_RECORDS.length}{' '}
-                demo parcels
+                Showing {filteredRecords.length.toLocaleString('en-IN')} of{' '}
+                {PARCEL_RECORDS.length.toLocaleString('en-IN')} demo parcels
               </span>
             </div>
           )}
@@ -125,13 +134,18 @@ function App() {
                   statusFilter={statusFilter}
                   onStatusFilterChange={setStatusFilter}
                   selectedParcelId={selectedParcel?.id}
-                  onSelectParcel={(parcel) => setSelectedParcelId(parcel.id)}
+                  onSelectParcel={(parcel) => handleSelectParcel(parcel, true)}
+                  pageSize={8}
                 />
 
                 <MapPreview
                   parcels={filteredRecords}
+                  statusFilter={statusFilter}
+                  onStatusFilterChange={setStatusFilter}
                   selectedParcel={selectedParcel}
-                  onSelectParcel={(parcel) => setSelectedParcelId(parcel.id)}
+                  onSelectParcel={handleSelectParcel}
+                  selectionTick={selectionTick}
+                  onOpenFullMap={() => setActiveView('map-explorer')}
                 />
               </section>
             </>
@@ -139,20 +153,24 @@ function App() {
 
           {activeView === 'parcels' && (
             <LandRecordsTable
-              title="All Land Parcels (Synthetic Demo Directory)"
+              title="All Land Parcels (1,000 Synthetic Demo Records)"
               records={filteredRecords}
               statusFilter={statusFilter}
               onStatusFilterChange={setStatusFilter}
               selectedParcelId={selectedParcel?.id}
-              onSelectParcel={(parcel) => setSelectedParcelId(parcel.id)}
+              onSelectParcel={(parcel) => handleSelectParcel(parcel, true)}
+              pageSize={15}
             />
           )}
 
           {activeView === 'map-explorer' && (
             <MapPreview
               parcels={filteredRecords}
+              statusFilter={statusFilter}
+              onStatusFilterChange={setStatusFilter}
               selectedParcel={selectedParcel}
-              onSelectParcel={(parcel) => setSelectedParcelId(parcel.id)}
+              onSelectParcel={handleSelectParcel}
+              selectionTick={selectionTick}
               expanded
             />
           )}
@@ -163,7 +181,7 @@ function App() {
                 <h2 id="documents-heading">Land Registry Documents</h2>
                 <p>
                   Synthetic RoR, Khatiyan, and GIS survey attachment previews
-                  for Jharkhand parcels.
+                  for Khunti demo parcels.
                 </p>
               </div>
               <div className="documents-list">
@@ -210,7 +228,7 @@ function App() {
                 <div className="setting-row">
                   <div>
                     <strong>Map Coordinate Reference System</strong>
-                    <p>Default spatial projection prepared for Leaflet GIS.</p>
+                    <p>Default spatial projection for Leaflet &amp; GeoJSON.</p>
                   </div>
                   <span className="setting-chip">EPSG:4326 (WGS 84)</span>
                 </div>
